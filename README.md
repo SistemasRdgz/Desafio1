@@ -1,4 +1,4 @@
-# CineFlow — Sistema de Gestión de Venta de Entradas para un Cine
+# MultiCinema V2.0 — Sistema de Gestión de Venta de Entradas 
 
 Proyecto para el Primer Desafío Práctico (Diseño y Programación de Software
 Multiplataforma). Construido con **Next.js (App Router) + React + TypeScript +
