@@ -44,11 +44,3 @@ types/          tipos de Pelicula, Reserva, Asiento/Sala
 - **Validaciones**: código de película duplicado, asiento ocupado, horario
   repetido en la misma sala, precios negativos, nombre vacío, y mensajes de
   error visibles en la interfaz.
-
-## Notas para la entrega
-
-- Pendiente de tu parte: crear el repositorio Git, hacer commits
-  descriptivos y frecuentes, y subirlo con un enlace público (según las
-  indicaciones del desafío).
-- Puedes ajustar los datos iniciales de ejemplo en
-  `redux/slices/peliculasSlice.ts` y `redux/slices/salasSlice.ts`.
