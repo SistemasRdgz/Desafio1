@@ -32,6 +32,9 @@ export default function FormularioReserva() {
   const [erroresValidacion, setErroresValidacion] = useState<string[]>([]);
   const [compraExitosa, setCompraExitosa] = useState(false);
   
+  // Estado para el modal del ticket
+  const [ticketActivo, setTicketActivo] = useState<any | null>(null);
+
   // Referencia para el scroll automático
   const historialRef = useRef<HTMLDivElement>(null);
 
@@ -53,7 +56,7 @@ export default function FormularioReserva() {
   function toggleAsiento(id: string) {
     setAsientos((prev) => {
       if (prev.includes(id)) return prev.filter((a) => a !== id);
-      if (prev.length >= cantidad) return prev; // no exceder cantidad elegida
+      if (prev.length >= cantidad) return prev; 
       return [...prev, id];
     });
   }
@@ -61,22 +64,14 @@ export default function FormularioReserva() {
   const total = pelicula ? pelicula.precio * cantidad : 0;
 
   function confirmar() {
-    // 1. Limpiar estados previos de validación
     setErroresValidacion([]);
     setCompraExitosa(false);
 
     const nuevosErrores: string[] = [];
 
-    // 2. Validaciones estrictas de UX
-    if (!pelicula || !funcion) {
-      nuevosErrores.push("Debes seleccionar una película y su función.");
-    }
-    if (asientos.length !== cantidad) {
-      nuevosErrores.push(`Falta seleccionar asientos. Elegiste ${cantidad} y tienes ${asientos.length}.`);
-    }
-    if (!cliente.nombre.trim()) {
-      nuevosErrores.push("El nombre del cliente es obligatorio.");
-    }
+    if (!pelicula || !funcion) nuevosErrores.push("Debes seleccionar una película y su función.");
+    if (asientos.length !== cantidad) nuevosErrores.push(`Falta seleccionar asientos. Elegiste ${cantidad} y tienes ${asientos.length}.`);
+    if (!cliente.nombre.trim()) nuevosErrores.push("El nombre del cliente es obligatorio.");
     
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!cliente.email.trim() || !emailRegex.test(cliente.email)) {
@@ -87,13 +82,11 @@ export default function FormularioReserva() {
       nuevosErrores.push("Ingresa un número de teléfono válido (mínimo 8 dígitos).");
     }
 
-    // Si hay errores, mostramos la alerta y detenemos la ejecución
     if (nuevosErrores.length > 0) {
       setErroresValidacion(nuevosErrores);
       return;
     }
 
-    // 3. Si todo está correcto, procesamos la reserva en Redux
     if (pelicula && funcion) {
       dispatch(
         confirmarReserva({
@@ -111,26 +104,71 @@ export default function FormularioReserva() {
         })
       );
 
-      // 4. Mostrar alerta de éxito
       setCompraExitosa(true);
-
-      // 5. Vaciar los campos del formulario
       setPeliculaCodigo(null);
       setFuncion(null);
       setCantidad(1);
       setAsientos([]);
       setCliente({ nombre: "", email: "", telefono: "" });
 
-      // 6. Efecto de scroll hacia el historial
       setTimeout(() => {
         historialRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 150);
 
-      // 7. Ocultar el mensaje de éxito después de unos segundos
       setTimeout(() => {
         setCompraExitosa(false);
       }, 4000);
     }
+  }
+
+  // Función para generar e imprimir el ticket
+  function imprimirTicket(reserva: any) {
+    const ventanaTicket = window.open('', '_blank', 'width=400,height=600');
+    if (!ventanaTicket) return;
+
+    const contenido = `
+      <html>
+        <head>
+          <title>Ticket de Venta - ${reserva.id}</title>
+          <style>
+            body { font-family: 'Courier New', Courier, monospace; padding: 20px; color: #000; max-width: 300px; margin: 0 auto; }
+            h2 { text-align: center; margin-bottom: 5px; }
+            .divider { border-bottom: 1px dashed #000; margin: 15px 0; }
+            .info-line { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 14px; }
+            .center { text-align: center; font-size: 12px; margin-top: 20px; }
+          </style>
+        </head>
+        <body>
+          <h2>CINEMA TICKET</h2>
+          <div style="text-align: center; font-size: 12px;">Comprobante de acceso</div>
+          <div class="divider"></div>
+          <div class="info-line"><span>Ticket ID:</span> <span>${reserva.id}</span></div>
+          <div class="info-line"><span>Fecha:</span> <span>${new Date(reserva.fecha).toLocaleDateString()}</span></div>
+          <div class="info-line"><span>Hora:</span> <span>${new Date(reserva.fecha).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span></div>
+          <div class="divider"></div>
+          <div style="margin-bottom: 5px;"><strong>Película:</strong> ${reserva.peliculaNombre}</div>
+          <div class="info-line"><span>Sala:</span> <span>${reserva.sala}</span></div>
+          <div class="info-line"><span>Función:</span> <span>${reserva.funcion}</span></div>
+          <div class="info-line"><span>Asientos:</span> <span>${reserva.asientos.join(", ")}</span></div>
+          <div class="divider"></div>
+          <div style="margin-bottom: 5px;"><strong>Cliente:</strong> ${reserva.cliente.nombre}</div>
+          <div class="info-line"><span>Boletos:</span> <span>${reserva.cantidadBoletos}</span></div>
+          <div class="info-line" style="font-weight: bold; font-size: 16px; margin-top: 10px;">
+            <span>TOTAL:</span> <span>$${reserva.total.toFixed(2)}</span>
+          </div>
+          <div class="divider"></div>
+          <div class="center">
+            ¡Gracias por su compra!<br>
+            Presente este ticket en la entrada.
+          </div>
+          <script>
+            window.onload = function() { window.print(); window.close(); }
+          </script>
+        </body>
+      </html>
+    `;
+    ventanaTicket.document.write(contenido);
+    ventanaTicket.document.close();
   }
 
   const historial = useMemo(
@@ -143,6 +181,7 @@ export default function FormularioReserva() {
       <h2 className="section-title">Venta de Entradas</h2>
 
       <div className="venta-grid">
+        {/* Lado izquierdo: Selección */}
         <div>
           <h3 style={{ marginBottom: 10, fontSize: 15, color: "var(--text-muted)" }}>
             1. Selecciona una película
@@ -154,12 +193,9 @@ export default function FormularioReserva() {
             {peliculasDisponibles.map((p) => (
               <div
                 key={p.codigo}
-                className={`pelicula-card ${
-                  peliculaCodigo === p.codigo ? "selected" : ""
-                }`}
+                className={`pelicula-card ${peliculaCodigo === p.codigo ? "selected" : ""}`}
                 onClick={() => setPeliculaCodigo(p.codigo)}
               >
-                {/* Lógica de imagen añadida */}
                 {p.imagenUrl && (
                   <img 
                     src={p.imagenUrl} 
@@ -230,6 +266,7 @@ export default function FormularioReserva() {
           )}
         </div>
 
+        {/* Lado derecho: Resumen */}
         <div className="resumen">
           <h3>Resumen de compra</h3>
 
@@ -238,9 +275,7 @@ export default function FormularioReserva() {
           {erroresValidacion.length > 0 && (
             <div className="form-error">
               <ul style={{ margin: 0, paddingLeft: '20px' }}>
-                {erroresValidacion.map((err, i) => (
-                  <li key={i}>{err}</li>
-                ))}
+                {erroresValidacion.map((err, i) => <li key={i}>{err}</li>)}
               </ul>
             </div>
           )}
@@ -260,89 +295,156 @@ export default function FormularioReserva() {
             </div>
           )}
 
-          <div className="resumen-row">
-            <span>Película</span>
-            <span>{pelicula?.nombre ?? "—"}</span>
-          </div>
-          <div className="resumen-row">
-            <span>Función</span>
-            <span>{funcion ?? "—"}</span>
-          </div>
-          <div className="resumen-row">
-            <span>Asientos</span>
-            <span>{asientos.length ? asientos.join(", ") : "—"}</span>
-          </div>
-          <div className="resumen-row total">
-            <span>Total a pagar</span>
-            <span>${total.toFixed(2)}</span>
-          </div>
+          <div className="resumen-row"><span>Película</span><span>{pelicula?.nombre ?? "—"}</span></div>
+          <div className="resumen-row"><span>Función</span><span>{funcion ?? "—"}</span></div>
+          <div className="resumen-row"><span>Asientos</span><span>{asientos.length ? asientos.join(", ") : "—"}</span></div>
+          <div className="resumen-row total"><span>Total a pagar</span><span>${total.toFixed(2)}</span></div>
 
           <div style={{ marginTop: 16 }}>
             <div className="form-field">
               <label>Nombre del cliente</label>
-              <input
-                className="input"
-                value={cliente.nombre}
-                onChange={(e) => setCliente({ ...cliente, nombre: e.target.value })}
-              />
+              <input className="input" value={cliente.nombre} onChange={(e) => setCliente({ ...cliente, nombre: e.target.value })} />
             </div>
             <div className="form-field">
               <label>Email</label>
-              <input
-                className="input"
-                type="email"
-                value={cliente.email}
-                onChange={(e) => setCliente({ ...cliente, email: e.target.value })}
-              />
+              <input className="input" type="email" value={cliente.email} onChange={(e) => setCliente({ ...cliente, email: e.target.value })} />
             </div>
             <div className="form-field">
               <label>Teléfono</label>
-              <input
-                className="input"
-                value={cliente.telefono}
-                onChange={(e) => setCliente({ ...cliente, telefono: e.target.value })}
-              />
+              <input className="input" value={cliente.telefono} onChange={(e) => setCliente({ ...cliente, telefono: e.target.value })} />
             </div>
           </div>
 
-          <button
-            className="btn btn-primary"
-            style={{ width: "100%", marginTop: 8 }}
-            onClick={confirmar}
-          >
+          <button className="btn btn-primary" style={{ width: "100%", marginTop: 8 }} onClick={confirmar}>
             Confirmar y Pagar
           </button>
         </div>
       </div>
 
+      {/* Tabla del Historial de Ventas */}
       <div style={{ marginTop: 40 }} ref={historialRef}>
         <h2 className="section-title">Historial de Ventas</h2>
         {historial.length === 0 ? (
           <div className="empty-state">Aún no se han registrado ventas.</div>
         ) : (
-          historial.map((r) => (
-            <div className="historial-item" key={r.id}>
-              <div className="info">
-                <strong>{r.peliculaNombre}</strong>
-                <br />
-                {r.sala} · Función {r.funcion} · {r.asientos.join(", ")} · {r.cliente.nombre}
-                <br />${r.total.toFixed(2)} ·{" "}
-                <span style={{ color: r.estado === "Completada" ? "var(--teal)" : "var(--red)" }}>
-                  {r.estado}
-                </span>
-              </div>
-              {r.estado === "Completada" && (
-                <button
-                  className="btn btn-sm btn-danger"
-                  onClick={() => dispatch(cancelarReserva(r.id))}
-                >
-                  Cancelar
-                </button>
-              )}
-            </div>
-          ))
+          <div style={{ overflowX: 'auto', backgroundColor: 'var(--surface)', borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', backgroundColor: 'rgba(0,0,0,0.2)' }}>
+                  <th style={{ padding: '12px 16px', fontWeight: '500' }}>ID Venta</th>
+                  <th style={{ padding: '12px 16px', fontWeight: '500' }}>Fecha y Hora</th>
+                  <th style={{ padding: '12px 16px', fontWeight: '500' }}>Cliente</th>
+                  <th style={{ padding: '12px 16px', fontWeight: '500' }}>Película</th>
+                  <th style={{ padding: '12px 16px', fontWeight: '500' }}>Función</th>
+                  <th style={{ padding: '12px 16px', fontWeight: '500' }}>Boletos</th>
+                  <th style={{ padding: '12px 16px', fontWeight: '500' }}>Monto</th>
+                  <th style={{ padding: '12px 16px', fontWeight: '500' }}>Estado</th>
+                  <th style={{ padding: '12px 16px', fontWeight: '500', textAlign: 'center' }}>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {historial.map((r) => (
+                  <tr key={r.id} style={{ borderBottom: '1px solid var(--border)', transition: 'background 0.2s' }}>
+                    <td style={{ padding: '12px 16px' }}>{r.id}</td>
+                    <td style={{ padding: '12px 16px' }}>
+                      {new Date(r.fecha).toLocaleDateString()} <br />
+                      <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                        {new Date(r.fecha).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </td>
+                    <td style={{ padding: '12px 16px' }}>{r.cliente.nombre}</td>
+                    <td style={{ padding: '12px 16px' }}>{r.peliculaNombre}</td>
+                    <td style={{ padding: '12px 16px' }}>{r.funcion}</td>
+                    <td style={{ padding: '12px 16px', textAlign: 'center' }}>{r.cantidadBoletos}</td>
+                    <td style={{ padding: '12px 16px' }}>${r.total.toFixed(2)}</td>
+                    <td style={{ padding: '12px 16px' }}>
+                      <span style={{
+                        padding: '4px 10px',
+                        borderRadius: '12px',
+                        fontSize: '12px',
+                        fontWeight: 'bold',
+                        backgroundColor: r.estado === "Completada" ? 'rgba(58, 166, 160, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                        color: r.estado === "Completada" ? 'var(--teal)' : 'var(--red)',
+                        border: `1px solid ${r.estado === "Completada" ? 'var(--teal)' : 'var(--red)'}`
+                      }}>
+                        {r.estado}
+                      </span>
+                    </td>
+                    <td style={{ padding: '12px 16px', display: 'flex', gap: '8px', justifyContent: 'center' }}>
+                      {/* Botón Detalles */}
+                      <button
+                        title="Ver Detalle"
+                        onClick={() => setTicketActivo(r)}
+                        style={{ padding: '4px 8px', backgroundColor: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer', color: 'var(--text)' }}
+                      >
+                        📄
+                      </button>
+                      {/* Botón Cancelar */}
+                      {r.estado === "Completada" && (
+                        <button
+                          title="Cancelar Venta"
+                          onClick={() => dispatch(cancelarReserva(r.id))}
+                          style={{ padding: '4px 8px', backgroundColor: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer', color: 'var(--red)' }}
+                        >
+                          ✖
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
+
+      {/* Modal de Detalle de Venta (Flotante) */}
+      {ticketActivo && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000
+        }}>
+          <div style={{
+            backgroundColor: 'var(--surface)', padding: '20px', borderRadius: '8px', width: '320px', border: '1px solid var(--border)', boxShadow: 'var(--shadow)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)', paddingBottom: '12px', marginBottom: '16px' }}>
+              <h3 style={{ margin: 0, fontSize: '15px' }}>DETALLE DE VENTA</h3>
+              <button 
+                onClick={() => setTicketActivo(null)} 
+                style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px', color: 'var(--text-muted)' }}
+              >
+                ✕
+              </button>
+            </div>
+            
+            <div style={{ display: 'flex', gap: '16px', marginBottom: '24px', alignItems: 'center' }}>
+               <div style={{ width: '50px', height: '50px', backgroundColor: 'var(--surface-2)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', border: '1px solid var(--border)' }}>
+                 👤
+               </div>
+               <div>
+                 <div style={{ height: '8px', width: '120px', backgroundColor: 'var(--surface-2)', marginBottom: '8px', borderRadius: '4px' }}></div>
+                 <div style={{ height: '8px', width: '160px', backgroundColor: 'var(--surface-2)', marginBottom: '8px', borderRadius: '4px' }}></div>
+                 <div style={{ height: '8px', width: '90px', backgroundColor: 'var(--surface-2)', borderRadius: '4px' }}></div>
+               </div>
+            </div>
+            
+            <div style={{ marginBottom: '20px', fontSize: '13px', color: 'var(--text-muted)' }}>
+              <p style={{ margin: '0 0 4px 0', color: 'var(--text)' }}><strong>Cliente:</strong> {ticketActivo.cliente.nombre}</p>
+              <p style={{ margin: '0 0 4px 0' }}><strong>Película:</strong> {ticketActivo.peliculaNombre}</p>
+              <p style={{ margin: '0 0 4px 0' }}><strong>Asientos:</strong> {ticketActivo.asientos.join(", ")}</p>
+              <p style={{ margin: '0' }}><strong>Total:</strong> ${ticketActivo.total.toFixed(2)}</p>
+            </div>
+
+            <button 
+              className="btn btn-primary" 
+              style={{ width: '100%', padding: '10px', backgroundColor: '#1d4ed8', border: 'none', fontWeight: 'bold' }} 
+              onClick={() => imprimirTicket(ticketActivo)}
+            >
+              REIMPRIMIR TICKET
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
