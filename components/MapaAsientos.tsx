@@ -11,7 +11,8 @@ interface Props {
   onToggle: (asientoId: string) => void;
 }
 
-const LETRAS = ["A", "B", "C", "D", "E", "F"];
+// 1. Ampliamos las filas disponibles hasta la H
+const LETRAS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
 export default function MapaAsientos({
   salaId,
@@ -80,6 +81,8 @@ export default function MapaAsientos({
                   disabled={estaOcupado}
                   onClick={() => onToggle(id)}
                   aria-label={`Asiento ${id} - ${estado}`}
+                  // 2. Condicional para agregar margen y crear el pasillo central
+                  style={{ marginRight: num === 6 ? '32px' : '0' }}
                 >
                   {id}
                 </button>
