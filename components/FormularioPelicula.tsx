@@ -100,7 +100,7 @@ export default function FormularioPelicula({ peliculaExistente, onCerrar }: Prop
   }, [intentoRealizado, error, erroresLocales]);
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true">
+    <div className="modal-overlay modal-glass" role="dialog" aria-modal="true">
       <div className="modal">
         <div className="modal-header">
           <h3>{esEdicion ? "Editar Película" : "Agregar Película"}</h3>
