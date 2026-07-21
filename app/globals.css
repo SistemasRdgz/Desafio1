@@ -606,3 +606,33 @@ tr:hover td {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+
+.pelicula-card {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.pelicula-card:hover {
+  transform: translateY(-5px) scale(1.02);
+  box-shadow: 0 12px 20px rgba(0, 0, 0, 0.4);
+  border-color: var(--teal);
+}
+
+.modal-glass {
+  background: rgba(17, 24, 39, 0.7); /* Fondo oscuro semitransparente */
+  backdrop-filter: blur(12px); /* Aquí ocurre la magia del desenfoque */
+  -webkit-backdrop-filter: blur(12px); /* Para compatibilidad con Safari */
+  border: 1px solid rgba(255, 255, 255, 0.1); /* Borde sutil iluminado */
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+}
+
+@keyframes pulso-seleccion {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(58, 166, 160, 0.7); }
+  70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(58, 166, 160, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(58, 166, 160, 0); }
+}
+
+.seat.seleccionado {
+  background-color: var(--teal);
+  color: white;
+  border-color: var(--teal);
+  animation: pulso-seleccion 2s infinite; /* Aplica la animación */
+}
