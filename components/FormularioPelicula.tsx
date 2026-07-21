@@ -33,9 +33,13 @@ export default function FormularioPelicula({ peliculaExistente, onCerrar }: Prop
       precio: 0,
       estado: "Disponible",
       funciones: [],
+      imagenUrl: "", // Inicialmente vacío
     }
   );
+  
   const [horarioTemp, setHorarioTemp] = useState("");
+  const [erroresLocales, setErroresLocales] = useState<string[]>([]);
+  const [intentoRealizado, setIntentoRealizado] = useState(false);
 
   function agregarHorario() {
     if (horarioTemp && !form.funciones.includes(horarioTemp)) {
@@ -48,9 +52,38 @@ export default function FormularioPelicula({ peliculaExistente, onCerrar }: Prop
     setForm({ ...form, funciones: form.funciones.filter((f) => f !== h) });
   }
 
-  const [intentoRealizado, setIntentoRealizado] = useState(false);
-
   function onGuardar() {
+    setErroresLocales([]);
+    const nuevosErrores: string[] = [];
+
+    // Validaciones locales obligatorias
+    if (!form.codigo.trim()) {
+      nuevosErrores.push("El código de la película es obligatorio.");
+    }
+    if (!form.nombre.trim()) {
+      nuevosErrores.push("El nombre de la película es obligatorio.");
+    }
+    if (!form.genero.trim()) {
+      nuevosErrores.push("El género es obligatorio.");
+    }
+    if (form.duracion <= 0) {
+      nuevosErrores.push("La duración debe ser mayor a 0 minutos.");
+    }
+    // Validación de precio obligatorio y mayor a 0
+    if (form.precio <= 0) {
+      nuevosErrores.push("El precio debe ser mayor a 0.");
+    }
+    // Validación de funciones obligatorias
+    if (form.funciones.length === 0) {
+      nuevosErrores.push("Debes agregar al menos una función (horario).");
+    }
+
+    if (nuevosErrores.length > 0) {
+      setErroresLocales(nuevosErrores);
+      return;
+    }
+
+    // Si pasa las validaciones locales, se envía a Redux
     if (esEdicion) {
       dispatch(editarPelicula(form));
     } else {
@@ -59,13 +92,12 @@ export default function FormularioPelicula({ peliculaExistente, onCerrar }: Prop
     setIntentoRealizado(true);
   }
 
-  // Cierra el modal automáticamente solo si el intento de guardado no dejó error.
   useEffect(() => {
-    if (intentoRealizado && !error) {
+    if (intentoRealizado && !error && erroresLocales.length === 0) {
       onCerrar();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [intentoRealizado, error]);
+  }, [intentoRealizado, error, erroresLocales]);
 
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true">
@@ -85,6 +117,16 @@ export default function FormularioPelicula({ peliculaExistente, onCerrar }: Prop
 
         {error && <div className="form-error">{error}</div>}
 
+        {erroresLocales.length > 0 && (
+          <div className="form-error">
+            <ul style={{ margin: 0, paddingLeft: '20px' }}>
+              {erroresLocales.map((err, i) => (
+                <li key={i}>{err}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <div className="form-grid">
           <div className="form-field">
             <label>Código</label>
@@ -93,7 +135,7 @@ export default function FormularioPelicula({ peliculaExistente, onCerrar }: Prop
               disabled={esEdicion}
               value={form.codigo}
               onChange={(e) => setForm({ ...form, codigo: e.target.value })}
-              placeholder="P004"
+              placeholder="Ej. P004"
             />
           </div>
           <div className="form-field">
@@ -103,6 +145,15 @@ export default function FormularioPelicula({ peliculaExistente, onCerrar }: Prop
               value={form.nombre}
               onChange={(e) => setForm({ ...form, nombre: e.target.value })}
               placeholder="Nombre de la película"
+            />
+          </div>
+          <div className="form-field">
+            <label>URL de Imagen</label>
+            <input
+              className="input"
+              value={form.imagenUrl}
+              onChange={(e) => setForm({ ...form, imagenUrl: e.target.value })}
+              placeholder="https://ejemplo.com/poster.jpg"
             />
           </div>
           <div className="form-field">
