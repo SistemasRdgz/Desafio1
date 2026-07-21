@@ -10,4 +10,5 @@ export interface Pelicula {
   precio: number;
   estado: "Disponible" | "No disponible";
   funciones: string[]; // horarios, ej. "14:00", "17:30"
+  imagenUrl: string; // URL de la imagen de la película
 }
